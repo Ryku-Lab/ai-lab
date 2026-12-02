@@ -4,14 +4,42 @@
     <meta charset="UTF-8">
     <title>Profil Saya</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; background-color: #f4f4f4; }
-        .card { background: white; padding: 20px; border-radius: 10px; display: inline-block; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        body { 
+            font-family: sans-serif; 
+            text-align: center; 
+            padding: 50px; 
+            /* Background fantasi menggunakan gambar dari Unsplash */
+            background-image: url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=2000'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .card { 
+            background: rgba(255, 255, 255, 0.9); 
+            padding: 20px; 
+            border-radius: 10px; 
+            display: inline-block; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.3); 
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #6a1b9a;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover { background-color: #4a148c; }
     </style>
 </head>
 <body>
     <div class="card">
         <h1>Halo, Dunia!</h1>
         <p>Ini adalah halaman web pertama hasil latihan AI saya.</p>
+        <button onclick="alert('Selamat datang di dunia fantasi saya!')">Tentang Saya</button>
     </div>
 </body>
 </html>
