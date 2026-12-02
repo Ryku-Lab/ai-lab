@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Lengkap</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #171a2e;
+    --panel-2: #1f2440;
+    --accent: #7c5cff;
+    --accent-2: #22d3ee;
+    --text: #e8eaf6;
+    --muted: #8b90b5;
+    --danger: #ff5c7a;
+    --ok: #35d399;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(124, 92, 255, .35), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(34, 211, 238, .25), transparent 45%),
+      var(--bg);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 760px;
+    background: rgba(23, 26, 46, .92);
+    border: 1px solid rgba(124, 92, 255, .25);
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .55);
+    backdrop-filter: blur(10px);
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .topbar h1 {
+    font-size: 15px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 auto 0 0;
+    font-weight: 600;
+  }
+
+  .chip {
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(124, 92, 255, .45);
+    background: rgba(124, 92, 255, .12);
+    color: var(--accent);
+    cursor: pointer;
+    transition: .18s;
+    white-space: nowrap;
+  }
+  .chip:hover { background: rgba(124, 92, 255, .28); }
+  .chip.on { background: var(--accent); color: #fff; }
+
+  .display {
+    background: var(--panel-2);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(255, 255, 255, .06);
+  }
+
+  .expr {
+    min-height: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace;
+    overflow-x: auto;
+    white-space: nowrap;
+    letter-spacing: .5px;
+  }
+
+  .result {
+    font-size: clamp(28px, 7vw, 44px);
+    font-weight: 700;
+    text-align: right;
+    font-family: ui-monospace, Consolas, monospace;
+    overflow-x: auto;
+    white-space: nowrap;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .flags {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace;
+    margin-top: 6px;
+    min-height: 14px;
+  }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .panel {
+    display: none;
+    background: var(--panel-2);
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, .06);
+    font-size: 13px;
+  }
+  .panel.show { display: block; }
+
+  .panel h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--accent-2);
+    margin: 0 0 10px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .field label { flex: 1; color: var(--muted); font-size: 12px; }
+  .field input, .field select {
+    width: 120px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: #0e1020;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .panel .go {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(124, 92, 255, .2);
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+    transition: .18s;
+  }
+  .panel .go:hover { background: rgba(124, 92, 255, .38); }
+
+  .out {
+    margin-top: 10px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    color: var(--ok);
+    word-break: break-word;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  button.key {
+    padding: 14px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 15px;
+    font-family: ui-monospace, Consolas, monospace;
+    cursor: pointer;
+    transition: transform .06s, background .18s, box-shadow .18s;
+    user-select: none;
+  }
+  button.key:hover { background: #262c4d; }
+  button.key:active { transform: scale(.95); }
+  button.key.fn { color: var(--accent-2); font-size: 13px; }
+  button.key.op { color: var(--accent); font-weight: 700; }
+  button.key.eq {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0b0d18;
+    font-weight: 800;
+    box-shadow: 0 6px 20px rgba(124, 92, 255, .45);
+  }
+  button.key.del { color: var(--danger); }
+  button.key.wide { grid-column: span 2; }
+
+  .hint {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+  kbd {
+    background: #0e1020;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+
+  @media (min-width: 640px) {
+    .panels { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <h1>Kalkulator</h1>
+    <button class="chip" data-panel="sci">Ilmiah</button>
+    <button class="chip" data-panel="adv">Lanjutan</button>
+    <button class="chip" data-panel="base">Basis</button>
+    <button class="chip" data-panel="history">Riwayat</button>
+  </div>
+
+  <div class="display">
+    <div class="expr" id="expr">&nbsp;</div>
+    <div class="result" id="result">0</div>
+    <div class="flags" id="flags"></div>
+  </div>
+
+  <!-- Panel: fungsi ilmiah -->
+  <div class="panels">
+    <div class="panel" id="panel-sci">
+      <h2>Fungsi Ilmiah</h2>
+      <div class="field">
+        <label>sin / cos / tan (derajat)</label>
+        <select id="trigFn">
+          <option value="sin">sin</option>
+          <option value="cos">cos</option>
+          <option value="tan">tan</option>
+        </select>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyTrig()">=</button>
+      </div>
+      <div class="field">
+        <label>log basis</label>
+        <input id="logBase" type="number" value="10" step="any">
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyLog()">=</button>
+      </div>
+      <div class="field">
+        <label>n!</label>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyFact()">hitung faktorial</button>
+      </div>
+      <div class="field">
+        <label>nPr / nCr</label>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyComb('P')">nPr</button>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyComb('C')">nCr</button>
+      </div>
+      <div class="out" id="out-sci"></div>
+    </div>
+
+    <div class="panel" id="panel-adv">
+      <h2>Fitur Jarang Dipakai</h2>
+      <div class="field">
+        <label>Modulo (a mod b)</label>
+        <input id="modB" type="number" value="7" step="any">
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyMod()">=</button>
+      </div>
+      <div class="field">
+        <label>GCF / LCM (a, b)</label>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyGcfLcm('gcf')">GCF</button>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyGcfLcm('lcm')">LCM</button>
+      </div>
+      <div class="field">
+        <label>Faktorisasi prima</label>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyFactor()">faktorkan</button>
+      </div>
+      <div class="field">
+        <label>Konversi satuan</label>
+        <select id="convFrom">
+          <option value="km">km</option>
+          <option value="mi">mil</option>
+          <option value="kg">kg</option>
+          <option value="lb">pon</option>
+          <option value="c">Celsius</option>
+          <option value="f">Fahrenheit</option>
+        </select>
+        <select id="convTo">
+          <option value="mi">mil</option>
+          <option value="km">km</option>
+          <option value="lb">pon</option>
+          <option value="kg">kg</option>
+          <option value="f">Fahrenheit</option>
+          <option value="c">Celsius</option>
+        </select>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyConvert()">=</button>
+      </div>
+      <div class="field">
+        <label>Persen dari nilai</label>
+        <input id="pctOf" type="number" value="15" step="any">
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyPercent()">=</button>
+      </div>
+      <div class="out" id="out-adv"></div>
+    </div>
+
+    <div class="panel" id="panel-base">
+      <h2>Konversi Basis & Bitwise</h2>
+      <div class="field">
+        <label>Biner</label>
+        <input id="bBin" type="text" placeholder="1010">
+      </div>
+      <div class="field">
+        <label>Oktal</label>
+        <input id="bOct" type="text" placeholder="12">
+      </div>
+      <div class="field">
+        <label>Desimal</label>
+        <input id="bDec" type="text" placeholder="10">
+      </div>
+      <div class="field">
+        <label>Heksadesimal</label>
+        <input id="bHex" type="text" placeholder="A">
+      </div>
+      <div class="field">
+        <label>Bitwise vs angka sekarang</label>
+        <input id="bitN" type="number" value="5" step="1">
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyBit('and')">AND</button>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyBit('or')">OR</button>
+        <button class="go" style="width:auto;padding:6px 12px" onclick="applyBit('xor')">XOR</button>
+      </div>
+      <div class="out" id="out-base"></div>
+    </div>
+
+    <div class="panel" id="panel-history">
+      <h2>Riwayat</h2>
+      <div class="out" id="out-history" style="color:var(--text)">Belum ada perhitungan.</div>
+      <button class="go" onclick="clearHistory()">hapus riwayat</button>
+    </div>
+  </div>
+
+  <div class="keys" id="keys">
+    <button class="key fn" data-ins="sin(">sin</button>
+    <button class="key fn" data-ins="cos(">cos</button>
+    <button class="key fn" data-ins="tan(">tan</button>
+    <button class="key fn" data-ins="log(">log</button>
+    <button class="key del" data-act="clear">AC</button>
+
+    <button class="key fn" data-ins="(">(</button>
+    <button class="key fn" data-ins=")">)</button>
+    <button class="key fn" data-ins="!">n!</button>
+    <button class="key fn" data-ins="^">x^y</button>
+    <button class="key del" data-act="back">⌫</button>
+
+    <button class="key" data-ins="7">7</button>
+    <button class="key" data-ins="8">8</button>
+    <button class="key" data-ins="9">9</button>
+    <button class="key op" data-ins="/">÷</button>
+    <button class="key fn" data-ins="%">%</button>
+
+    <button class="key" data-ins="4">4</button>
+    <button class="key" data-ins="5">5</button>
+    <button class="key" data-ins="6">6</button>
+    <button class="key op" data-ins="*">×</button>
+    <button class="key fn" data-act="ans">Ans</button>
+
+    <button class="key" data-ins="1">1</button>
+    <button class="key" data-ins="2">2</button>
+    <button class="key" data-ins="3">3</button>
+    <button class="key op" data-ins="-">−</button>
+    <button class="key fn" data-act="neg">±</button>
+
+    <button class="key wide" data-ins="0">0</button>
+    <button class="key" data-ins=".">.</button>
+    <button class="key op" data-ins="+">+</button>
+    <button class="key eq" data-act="equals">=</button>
+  </div>
+
+  <div class="hint">
+    Ketik langsung dari keyboard. <kbd>Enter</kbd> hitung · <kbd>Esc</kbd> bersihkan ·
+    <kbd>Backspace</kbd> hapus · <kbd>Ans</kbd> pakai hasil terakhir
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Kalkulator Lengkap — satu file, tanpa dependensi.
+   Alur: input string -> tokenize -> shunting-yard -> RPN -> eval
+   ========================================================= */
+
+const exprEl   = document.getElementById('expr');
+const resultEl = document.getElementById('result');
+const flagsEl  = document.getElementById('flags');
+
+let input   = '';      // ekspresi yang sedang diketik
+let ans     = 0;       // hasil terakhir
+let memory  = 0;       // memori (M+ / M- / MR)
+let history = [];      // riwayat perhitungan
+let angleMode = 'deg'; // deg | rad
+
+/* ---------- tampilan ---------- */
+
+function render() {
+  exprEl.innerHTML = input ? input.replace(/</g, '&lt;') : '&nbsp;';
+  const preview = safeEval(input);
+  resultEl.textContent = preview === null ? '0' : formatNumber(preview);
+  flagsEl.textContent = [
+    angleMode.toUpperCase(),
+    memory !== 0 ? 'M=' + formatNumber(memory) : '',
+    ans !== 0 ? 'Ans=' + formatNumber(ans) : ''
+  ].filter(Boolean).join('   ');
+}
+
+function formatNumber(n) {
+  if (!isFinite(n)) return n > 0 ? '∞' : (isNaN(n) ? 'Error' : '-∞');
+  if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n);
+  const s = Number(n.toPrecision(12)).toString();
+  if (s.length > 18) return n.toExponential(8);
+  return s;
+}
+
+/* ---------- tokenizer ---------- */
+
+const FUNCS = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'log', 'ln', 'sqrt', 'abs', 'exp'];
+
+function tokenize(src) {
+  const tokens = [];
+  let i = 0;
+  const s = src.replace(/\s+/g, '');
+  while (i < s.length) {
+    const ch = s[i];
+
+    if (/[0-9.]/.test(ch)) {
+      let num = '';
+      while (i < s.length && /[0-9.]/.test(s[i])) num += s[i++];
+      tokens.push({ t: 'num', v: parseFloat(num) });
+      continue;
+    }
+
+    let matched = false;
+    for (const f of FUNCS) {
+      if (s.startsWith(f, i)) {
+        tokens.push({ t: 'func', v: f });
+        i += f.length;
+        matched = true;
+        break;
+      }
+    }
+    if (matched) continue;
+
+    if (ch === '!') {
+      tokens.push({ t: 'post', v: '!' });
+      i++;
+      continue;
+    }
+    if ('+-*/^%()'.includes(ch)) {
+      tokens.push({ t: 'op', v: ch });
+      i++;
+      continue;
+    }
+    if (ch === 'π') { tokens.push({ t: 'num', v: Math.PI }); i++; continue; }
+    if (ch === 'e') { tokens.push({ t: 'num', v: Math.E }); i++; continue; }
+
+    i++; // karakter tak dikenal: lewati
+  }
+  return tokens;
+}
+
+/* ---------- shunting-yard ---------- */
+
+const PREC = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2, 'u-': 3, '^': 4, '!': 6 };
+const RIGHT_ASSOC = { '^': true, 'u-': true };
+
+function toRPN(tokens) {
+  const out = [];
+  const stack = [];
+  let prev = null;
+
+  for (const tok of tokens) {
+    if (tok.t === 'num') {
+      out.push(tok);
+    } else if (tok.t === 'func') {
+      stack.push(tok);
+    } else if (tok.t === 'post') {
+      out.push(tok);
+    } else if (tok.t === 'op' && tok.v === '(') {
+      stack.push(tok);
+    } else if (tok.t === 'op' && tok.v === ')') {
+      while (stack.length && !(stack[stack.length - 1].t === 'op' && stack[stack.length - 1].v === '(')) {
+        out.push(stack.pop());
+      }
+      stack.pop(); // buang '('
+      if (stack.length && stack[stack.length - 1].t === 'func') out.push(stack.pop());
+    } else if (tok.t === 'op') {
+      let v = tok.v;
+      const unary = (v === '-' || v === '+') &&
+        (prev === null || (prev.t === 'op' && prev.v !== ')'));
+      if (unary) v = v === '-' ? 'u-' : null;
+      if (v === null) { prev = tok; continue; }
+
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        if (top.t !== 'op') break;
+        const topPrec = PREC[top.v];
+        const curPrec = PREC[v];
+        if (topPrec === undefined) break;
+        if (topPrec > curPrec || (topPrec === curPrec && !RIGHT_ASSOC[v])) {
+          out.push(stack.pop());
+        } else break;
+      }
+      stack.push({ t: 'op', v });
+    }
+    prev = tok;
+  }
+  while (stack.length) out.push(stack.pop());
+  return out;
+}
+
+/* ---------- evaluator RPN ---------- */
+
+function evalRPN(rpn) {
+  const st = [];
+  for (const tok of rpn) {
+    if (tok.t === 'num') { st.push(tok.v); continue; }
+    if (tok.t === 'post') {
+      const a = st.pop();
+      st.push(factorial(a));
+      continue;
+    }
+    if (tok.t === 'func') {
+      const a = st.pop();
+      st.push(applyFunc(tok.v, a));
+      continue;
+    }
+    if (tok.t === 'op' && tok.v === 'u-') {
+      const a = st.pop();
+      if (a === undefined) throw new Error('sintaks');
+      st.push(-a);
+      continue;
+    }
+    const b = st.pop();
+    const a = st.pop();
+    if (a === undefined || b === undefined) throw new Error('sintaks');
+    st.push(applyOp(tok.v, a, b));
+  }
+  if (st.length !== 1) throw new Error('sintaks');
+  return st[0];
+}
+
+function applyOp(op, a, b) {
+  switch (op) {
+    case '+': return a + b;
+    case '-': return a - b;
+    case '*': return a * b;
+    case '/': return a / b;
+    case '%': return a % b;
+    case '^': return Math.pow(a, b);
+    default: throw new Error('operator');
+  }
+}
+
+function applyFunc(f, x) {
+  const toRad = angleMode === 'deg' ? Math.PI / 180 : 1;
+  switch (f) {
+    case 'sin': return Math.sin(x * toRad);
+    case 'cos': return Math.cos(x * toRad);
+    case 'tan': return Math.tan(x * toRad);
+    case 'asin': return Math.asin(x) / toRad;
+    case 'acos': return Math.acos(x) / toRad;
+    case 'atan': return Math.atan(x) / toRad;
+    case 'log': return Math.log10(x);
+    case 'ln':  return Math.log(x);
+    case 'sqrt': return Math.sqrt(x);
+    case 'abs': return Math.abs(x);
+    case 'exp': return Math.exp(x);
+    default: throw new Error('fungsi');
+  }
+}
+
+function factorial(n) {
+  if (n < 0 || !Number.isInteger(n)) return NaN;
+  if (n > 170) return Infinity;
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function safeEval(src) {
+  if (!src.trim()) return null;
+  try {
+    const tokens = tokenize(src);
+    if (!tokens.length) return null;
+    const rpn = toRPN(tokens);
+    const v = evalRPN(rpn);
+    return Number.isFinite(v) ? v : (isNaN(v) ? null : v);
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- input dari tombol ---------- */
+
+function insert(text) {
+  input += text;
+  render();
+}
+
+function backspace() {
+  input = input.slice(0, -1);
+  render();
+}
+
+function clearAll() {
+  input = '';
+  render();
+}
+
+function commit(value, label) {
+  ans = value;
+  history.unshift({ label: label || input, value });
+  if (history.length > 50) history.pop();
+  renderHistory();
+  input = '';
+  render();
+  resultEl.textContent = formatNumber(value);
+}
+
+function equals() {
+  const v = safeEval(input);
+  if (v === null) {
+    resultEl.textContent = 'Error';
+    return;
+  }
+  commit(v, input);
+}
+
+/* ---------- panel-panel ---------- */
+
+function current() {
+  const v = safeEval(input);
+  return v === null ? ans : v;
+}
+
+function show(panelId, text) {
+  const el = document.getElementById('out-' + panelId);
+  if (el) el.textContent = text;
+}
+
+function applyTrig() {
+  const fn = document.getElementById('trigFn').value;
+  const x = current();
+  const toRad = angleMode === 'deg' ? Math.PI / 180 : 1;
+  const r = applyFunc(fn, x);
+  show('sci', `${fn}(${formatNumber(x)}) = ${formatNumber(r)}`);
+  commit(r, `${fn}(${formatNumber(x)})`);
+}
+
+function applyLog() {
+  const base = parseFloat(document.getElementById('logBase').value);
+  const x = current();
+  if (!(base > 0) || base === 1 || !(x > 0)) { show('sci', 'basis/nilai tidak valid'); return; }
+  const r = Math.log(x) / Math.log(base);
+  show('sci', `log_${base}(${formatNumber(x)}) = ${formatNumber(r)}`);
+  commit(r, `log_${base}(${formatNumber(x)})`);
+}
+
+function applyFact() {
+  const x = current();
+  const r = factorial(x);
+  show('sci', `${formatNumber(x)}! = ${formatNumber(r)}`);
+  if (isFinite(r)) commit(r, `${formatNumber(x)}!`);
+}
+
+function applyComb(kind) {
+  const n = current();
+  const rInput = prompt('Masukkan r (untuk n' + kind + 'r):', '2');
+  if (rInput === null) return;
+  const r = parseInt(rInput, 10);
+  if (!Number.isInteger(n) || n < 0 || !Number.isInteger(r) || r < 0 || r > n) {
+    show('sci', 'n dan r harus bilangan bulat, 0 <= r <= n');
+    return;
+  }
+  const nf = factorial(n), rf = factorial(r), df = factorial(n - r);
+  const res = kind === 'P' ? nf / df : nf / (rf * df);
+  show('sci', `${n}${kind}${r} = ${formatNumber(res)}`);
+  commit(res, `${n}${kind}${r}`);
+}
+
+function applyMod() {
+  const a = current();
+  const b = parseFloat(document.getElementById('modB').value);
+  if (!b) { show('adv', 'pembagi tidak boleh 0'); return; }
+  const r = a % b;
+  show('adv', `${formatNumber(a)} mod ${formatNumber(b)} = ${formatNumber(r)}`);
+  commit(r, `${formatNumber(a)} mod ${formatNumber(b)}`);
+}
+
+function gcd(a, b) {
+  a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b));
+  while (b) { [a, b] = [b, a % b]; }
+  return a;
+}
+
+function applyGcfLcm(kind) {
+  const a = Math.round(current());
+  const bInput = prompt('Masukkan bilangan kedua:', '12');
+  if (bInput === null) return;
+  const b = Math.round(parseFloat(bInput));
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a === 0 || b === 0) {
+    show('adv', 'kedua bilangan harus bulat dan bukan 0');
+    return;
+  }
+  const g = gcd(a, b);
+  const r = kind === 'gcf' ? g : Math.abs(a * b) / g;
+  show('adv', `${kind.toUpperCase()}(${a}, ${b}) = ${formatNumber(r)}`);
+  commit(r, `${kind.toUpperCase()}(${a}, ${b})`);
+}
+
+function applyFactor() {
+  let n = Math.round(current());
+  if (n === 0) { show('adv', '0 tidak punya faktorisasi prima'); return; }
+  const sign = n < 0 ? '-1 × ' : '';
+  n = Math.abs(n);
+  if (n === 1) { show('adv', '1'); return; }
+  const parts = [];
+  for (let p = 2; p * p <= n; p++) {
+    while (n % p === 0) { parts.push(p); n /= p; }
+  }
+  if (n > 1) parts.push(n);
+  const text = sign + parts.join(' × ');
+  show('adv', `faktorisasi: ${text}`);
+}
+
+function applyConvert() {
+  const from = document.getElementById('convFrom').value;
+  const to = document.getElementById('convTo').value;
+  const x = current();
+
+  const toBase = {
+    km: v => v, mi: v => v * 1.609344,
+    kg: v => v, lb: v => v * 0.45359237,
+    c: v => v, f: v => (v - 32) * 5 / 9
+  };
+  const fromBase = {
+    km: v => v, mi: v => v / 1.609344,
+    kg: v => v, lb: v => v / 0.45359237,
+    c: v => v, f: v => v * 9 / 5 + 32
+  };
+
+  const family = { km: 'len', mi: 'len', kg: 'mass', lb: 'mass', c: 'temp', f: 'temp' };
+  if (family[from] !== family[to]) { show('adv', 'satuan tidak sejenis'); return; }
+
+  const r = fromBase[to](toBase[from](x));
+  show('adv', `${formatNumber(x)} ${from} = ${formatNumber(r)} ${to}`);
+  commit(r, `${formatNumber(x)} ${from} → ${to}`);
+}
+
+function applyPercent() {
+  const p = parseFloat(document.getElementById('pctOf').value);
+  const x = current();
+  const r = x * p / 100;
+  show('adv', `${p}% dari ${formatNumber(x)} = ${formatNumber(r)}`);
+  commit(r, `${p}% × ${formatNumber(x)}`);
+}
+
+function applyBit(kind) {
+  const a = Math.trunc(current());
+  const b = Math.trunc(parseFloat(document.getElementById('bitN').value) || 0);
+  let r;
+  if (kind === 'and') r = a & b;
+  else if (kind === 'or') r = a | b;
+  else r = a ^ b;
+  show('base', `${a} ${kind.toUpperCase()} ${b} = ${r}`);
+  commit(r, `${a} ${kind.toUpperCase()} ${b}`);
+}
+
+/* ---------- konversi basis (dua arah) ---------- */
+
+const baseInputs = {
+  bin: document.getElementById('bBin'),
+  oct: document.getElementById('bOct'),
+  dec: document.getElementById('bDec'),
+  hex: document.getElementById('bHex')
+};
+
+Object.entries(baseInputs).forEach(([key, el]) => {
+  el.addEventListener('input', () => {
+    const raw = el.value.trim();
+    if (!raw) {
+      Object.values(baseInputs).forEach(i => { if (i !== el) i.value = ''; });
+      return;
+    }
+    const radix = { bin: 2, oct: 8, dec: 10, hex: 16 }[key];
+    const n = parseInt(raw, radix);
+    if (isNaN(n)) { show('base', 'angka tidak valid untuk basis ini'); return; }
+    Object.entries(baseInputs).forEach(([k, other]) => {
+      if (other === el) return;
+      const r = { bin: 2, oct: 8, dec: 10, hex: 16 }[k];
+      other.value = n.toString(r).toUpperCase();
+    });
+    show('base', '');
+  });
+});
+
+/* ---------- riwayat ---------- */
+
+function renderHistory() {
+  const el = document.getElementById('out-history');
+  if (!history.length) { el.textContent = 'Belum ada perhitungan.'; return; }
+  el.textContent = history
+    .map((h, i) => `${i + 1}. ${h.label} = ${formatNumber(h.value)}`)
+    .join('\n');
+}
+
+function clearHistory() {
+  history = [];
+  renderHistory();
+}
+
+/* ---------- memori (M+ M- MR MC) ---------- */
+
+function memAdd() { memory += current(); render(); }
+function memSub() { memory -= current(); render(); }
+function memRecall() { input += String(memory); render(); }
+function memClear() { memory = 0; render(); }
+
+/* ---------- event: tombol kalkulator ---------- */
+
+document.getElementById('keys').addEventListener('click', (e) => {
+  const btn = e.target.closest('button.key');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const ins = btn.dataset.ins;
+
+  if (ins !== undefined) return insert(ins);
+
+  switch (act) {
+    case 'clear': clearAll(); break;
+    case 'back': backspace(); break;
+    case 'equals': equals(); break;
+    case 'ans': insert(String(ans)); break;
+    case 'neg':
+      if (input.startsWith('-')) input = input.slice(1);
+      else input = '-' + input;
+      render();
+      break;
+  }
+});
+
+/* ---------- event: chip panel ---------- */
+
+document.querySelectorAll('.chip[data-panel]').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const id = chip.dataset.panel;
+    const panel = document.getElementById('panel-' + id);
+    const isOpen = panel.classList.contains('show');
+
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('show'));
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+
+    if (!isOpen) {
+      panel.classList.add('show');
+      chip.classList.add('on');
+    }
+  });
+});
+
+/* ---------- event: keyboard ---------- */
+
+document.addEventListener('keydown', (e) => {
+  const k = e.key;
+
+  if (/^[0-9.]$/.test(k)) { insert(k); e.preventDefault(); return; }
+  if ('+-*/^%()'.includes(k)) { insert(k); e.preventDefault(); return; }
+  if (k === '!') { insert('!'); e.preventDefault(); return; }
+  if (k === 'Enter' || k === '=') { equals(); e.preventDefault(); return; }
+  if (k === 'Backspace') { backspace(); e.preventDefault(); return; }
+  if (k === 'Escape') { clearAll(); e.preventDefault(); return; }
+  if (k === 'Delete') { clearAll(); e.preventDefault(); return; }
+
+  if (/^[a-z]$/i.test(k)) {
+    // biarkan mengetik nama fungsi (sin, cos, log, ...)
+    insert(k);
+    e.preventDefault();
+  }
+});
+
+/* ---------- init ---------- */
+
+// Tombol memori tambahan (dibuat via JS agar tidak menambah grid)
+const memBar = document.createElement('div');
+memBar.style.cssText = 'display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap';
+memBar.innerHTML = `
+  <button class="chip" onclick="memAdd()">M+</button>
+  <button class="chip" onclick="memSub()">M−</button>
+  <button class="chip" onclick="memRecall()">MR</button>
+  <button class="chip" onclick="memClear()">MC</button>
+  <button class="chip" onclick="angleMode = angleMode === 'deg' ? 'rad' : 'deg'; render()">DEG/RAD</button>
+`;
+document.querySelector('.display').after(memBar);
+
+render();
+</script>
+</body>
+</html>
